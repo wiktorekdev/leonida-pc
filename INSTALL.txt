@@ -1,0 +1,15 @@
+Leonida PC  |  LarpCity 1.3.1  |  GTA VI Xbox 1.0.2.1
+
+Back up your saves and close LarpCity.
+
+1. Place the installer and your original LeonidaLoader_v0.6.elf
+   next to the bin folder in LarpCity.
+2. On Windows, double-click Install-Leonida.exe.
+   On Linux, run chmod +x Install-Leonida && ./Install-Leonida
+3. Start story mode. Press F4 or R3 + D-pad Right to open the menu.
+   Use the arrow keys, Enter and Backspace to navigate.
+
+To uninstall, close the game and move mods/leonida-v06.dll and
+mods/leonida-v06/ outside LarpCity. Keep the data subfolder for your settings.
+
+https://github.com/wiktorekdev/leonida-pc

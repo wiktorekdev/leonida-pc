@@ -13,7 +13,7 @@ tests/check.sh
 ./release.sh
 ```
 
-The two ZIPs and SHA-256 checksums appear in `dist/`. The installer test uses a temporary copy of the supplied LarpCity executable. It checks installation, a repeat run, conflicts and wrong inputs. The packaging script adds only the installer and two readme files to each ZIP. Never upload `build/` or an installed mod directory.
+The two ZIPs and SHA-256 checksums appear in `dist/`. The installer test uses a temporary copy of the supplied LarpCity executable. It checks installation, a repeat run, conflicts and wrong inputs. The packaging script adds only the installer and `INSTALL.txt` to each ZIP. Never upload `build/` or an installed mod directory.
 
 ## Checks
 
@@ -23,3 +23,7 @@ The two ZIPs and SHA-256 checksums appear in `dist/`. The installer test uses a 
 - `tests/check-wanted.sh "$lab/replay"` checks the status on screenshots at the default 1440p HUD layout using ImageMagick and Tesseract. Check the screenshots manually if OCR fails.
 
 Zig/LLD can generate a different PE timestamp and PDB identifier when the checkout path changes. The two test builds matched byte for byte outside those 20 bytes. Use the published archive checksums for downloaded releases. The installer deliberately treats a different DLL as a conflict, including a local rebuild.
+
+## Credits
+
+Leonida Menu by AlexZero. The port draws on Kyty’s menu loader, the GTAVI native database and Revenge’s build-specific native metadata.

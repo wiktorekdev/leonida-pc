@@ -21,7 +21,7 @@ checksums = []
 for target, exe in [('linux', 'Install-Leonida'), ('windows', 'Install-Leonida.exe')]:
     path = out / f'leonida-pc-{target}-x64.zip'
     with ZipFile(path, 'w') as archive:
-        for src in [out / exe, Path('README.md'), Path('README.pl.md')]:
+        for src in [out / exe, Path('INSTALL.txt')]:
             info = ZipInfo(src.name)
             info.create_system = 3
             info.external_attr = (0o100755 if src.name == exe else 0o100644) << 16
