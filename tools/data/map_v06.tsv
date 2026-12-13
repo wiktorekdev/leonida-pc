@@ -1,0 +1,146 @@
+# PS5 runtime address -> what the menu gets on Xbox (verified by decompiling both builds, see NOTES.md)
+# kind: fn (thunk to Xbox RVA, sig = i/f per parameter), data (Xbox RVA), one (byte 1), fakeslot (low+0x100+off), zero
+0x2149810  fn        0x595C10   iiiiii   # UI GetMember (movie, object, name, value, 0, 0)
+0x214c170  fn        0xEA9050   iiiiii   # UI SetMember
+0x214f9b0  fn        0x14C4C60  iiiiii   # UI CreateObject (movie, out, class, args, count, 0)
+0x21516d0  fn        0xEAD860   iiiiii   # UI Invoke (movie, object, 0, method, args, count)
+0x91df110  fn        0x124A7B0  iiiiii   # UI FindObject (movie, out, name)
+0x5712040  fn        0x225CA60  ii       # help text (hud, text)
+0x5712b80  fn        0x5A79F60  ii       # ticker text (hud, text)
+0x2312970  fn        0x1D28D60  iiiiif   # play sound (manager, hash, bank, 0, 0, volume)
+0xd12ad40  data      0xAB43450           # sound manager object
+0xb3b1b18  data      0x78AEF28           # HUD object (notification queue)
+0xb3a9500  one       0                   # HUD ready: PS5 static-init guard byte, no Xbox equivalent
+0xa3ea780  fakeslot  0x0                 # pad callback slot (game base is 0 on PC): holds the menu's pad hook
+0xa7df5a0  fakeslot  0x8                 # image loader vtable slot (hook 2)
+0xa6caff0  fakeslot  0x10                # OnAcquire vtable slot (hook 3)
+0xe0dbcb0 data 0xAB56E38   # local player info (fields +0x70/+0x9c match)
+# natives missing from natives_v06.tsv (handler value as the menu passes it; xbox 0 = stub until matched)
+0x6bc4550 native 0x3E85740   # GET_FRAME_TIME (0xEB31C3C7A18DFDD6)
+0x6b08150 native 0x4C017A0   # registration 0x0B1756C0, signature 0x31
+0x6b08330 native 0x4C01860   # registration 0xB88C8B66, signature 0x31
+0x6b07eb0 native 0x4C016E0   # registration 0x7F293527, signature 0x30
+
+# Script entity reference (two qwords) <-> object. See revenge vi_ecs.h and gta6_profile.cpp.
+0xaccc70   fn        0x4372D0   i
+0xc962f0   fn        0x2A6520   iii
+# Clock fields verified against the six GET_CLOCK_* handlers.
+0xe0ec6d4  data      0xAB5CDC4  # day of month
+0xe0ec6d8  data      0xAB5CDC8  # month
+0xe0ec6dc  data      0xAB5CDCC  # year
+0xe0ec6e0  data      0xAB5CDD0  # hour
+0xe0ec6e4  data      0xAB5CDD4  # minute
+0xe0ec6e8  data      0xAB5CDD8  # second
+0xeb99610  data      0xABBEF40  # game timer (0x582C0998B0981713)
+0xeb9961c  data      0xABBEF4C  # GET_FRAME_TIME
+0xeb99614  data      0xABBEF44  # frame counter
+# TxdStore. B48EB checks these before any of the 74 GFx loaders may call load().
+0xeb923e8  data      0xAB42EC0  # storage
+0xeb923f0  data      0xAB42EC8  # stride
+0xeb923f4  data      0xAB42ECC  # capacity
+0xeb92408  data      0xAB42EE8  # occupancy bits
+0xeb92428  data      0xAB42F08  # hash entries
+
+# Main-world component lookups (entity ID -> pointer, not HasComponent).
+# Each pair checks world 3, reads the same uint16 index and selects base + stride * index.
+0x985520   fn        0x50A16E0  i  # 7
+0x73a3c0   fn        0x4EDB7B0  i  # 15
+0x4226d0   fn        0x4E59150  i  # 18
+0xac5720   fn        0x4FDF400  i  # 26
+0x48db50   fn        0x4EDA820  i  # 32
+0x41f230   fn        0x4FA1860  i  # 37
+0x1edff60  fn        0x50AB0F0  i  # 38
+0x5421a0   fn        0x4EDA700  i  # 42
+0xac6080   fn        0x4F3AEF0  i  # 43
+0x411500   fn        0x4D9F7C0  i  # 44
+0x4113b0   fn        0x4E63D10  i  # 50
+0x478880   fn        0x4DA6540  i  # 51
+0x4788d0   fn        0x4EF6280  i  # 64
+0x9856f0   fn        0x504FD60  i  # 65
+0x411360   fn        0x4DA10F0  i  # 70
+0x411560   fn        0x4DD7540  i  # 71
+0x2b626b0  fn        0x4F68B80  i  # 74
+
+# Runtime mirrors of the pool headers in pc/pools.h, refreshed before each frame
+0xe0ece80  pool      0   # peds
+0xdc27180  pool      1   # vehicles
+
+# HUD blur. Special texture 0xDD31FA76, see pc_image and title 0x22B54C0/0x66B670.
+0xdafabb0  data      0x99FECF8  # render width
+0xdafabb4  data      0x99FECFC  # render height
+0xc30d454  data      0x76597D0  # blur reference count, lock inc/dec
+
+# Win64 adapters in pc/v06.c (id rather than title RVA).
+0x71dd370  adapter   1          iii   # vehicle request, callback block, status
+
+# Per-world component lookups. The last column names the slot selector
+# offset in the 0x238-byte world record, not a hardcoded component slot.
+0x4029d0   fn        0x4EB3780  i  # 119
+0x82de50   fn        0x4FC04A0  i  # 109
+0x9f3320   fn        0x5049640  i  # 77
+0x6864e0   fn        0x5049640  i  # 77
+0x897140   fn        0x50BB780  i  # 102
+0x8493b0   fn        0x4ED8740  i  # 72
+0x417710   fn        0x4EFD450  i  # 57
+0x543510   fn        0x4EDA390  i  # 67
+0x14732b0  fn        0x51E6790  i  # 78
+
+# Vehicle-world components (world 2). The slot-48 query returns a bool.
+0xa9cb50   fn        0x4E68150  i  # 30
+0x574910   fn        0x4DB7A10  i  # 1
+0xa5a6c0   fn        0x4FE37F0  i  # 23
+0x68bdb0   fn        0x50572A0  i  # 18
+0x411310   fn        0x4F1BF10  i  # 15
+0x422430   fn        0x4DB6340  i  # 13
+0x11b9c30  fn        0x4EC8C40  i  # 22
+0x6865f0   fn        0x4EC2D10  i  # 12
+0xa5b8c0   fn        0x5056860  i  # 16
+0x574b40   fn        0x4EFCE30  i  # has 48
+0xe0dbc74  data      0xABBDFE4    # slots per entity
+0xe0dbc80  data      0xABBDFF0    # index table
+0xe0dbc90  data      0xABBE000    # storage
+0x3d1dc90  adapter   2          ii # UTF-8 localized label (context*, hash)
+0x2ccf2f0  fn        0x44F3010  i # registry index from 64-bit key, -1 if absent
+0x2ec0430  adapter   4          ii  # model + variant -> 12-byte descriptor in RAX:EDX
+0x1d07e80  adapter   5          iii # request model with two empty callback descriptors
+
+# Model hash -> streaming index and loaded model store (Xbox lookup 0xBF810).
+0xe961804 data 0x76D5CD4
+0xe96180c data 0x76D5CDC
+0xe961810 data 0x76D5CE0
+0xe961820 data 0x76D5CF0
+0xe96182c data 0x76D5CFC
+0xe961830 data 0x76D5D00
+0xeb58058 data 0x76D5C98
+0xeb58060 data 0x76D5CA0
+0xeb58078 data 0x76D5CC0
+0x71712a0 fn 0x44F9770 i  # register model list (+8 count, +16 stride, +40 hashes)
+0x2eee7d0 fn 0xC3C670 i   # release model variant
+0x57a8970 fn 0x23639A0 i  # ped creation request (type 6)
+0x23cd9a0 fn 0x128AC60 iii # initialize ped
+0x1c32910 fn 0x50CB0E0 ii # release reference field
+
+# Object requests and per-world handles
+0x561a70  fn       0x4F61E80 i # current script owner, writes a dword
+0xdb000c0 data     0xAAE3868   # object queue
+0x1fd8210 adapter  6         iiiii # submit with empty callbacks
+0xeb99500 worlds   0           # 32 per-world pool views
+
+# Counterparts used by preview rotation, Spooner and menu buffers.
+0x4536b60 fn 0x44FA790 i   # release registered list by id
+0x20748c0 fn 0x1363E10 i   # retire entity by type
+0x9d0100  fn 0x4D9C160 ii  # game allocator, bytes then alignment
+
+# Animation dictionary aliases, hash chains and live entries. Xbox occupancy
+# bitset is at store +0x28 (see 0x321DA90), PS5 reads it at +0x20.
+0xea3df00 data 0x7BDF420
+0xea3df08 data 0x7BDF428
+0xeab7a00 data 0xAB3CE78
+0xeab7a10 data 0xAB3CE88
+0xeab7a18 data 0xAB3CE90
+0xeab79c0 data 0xAB3CE30
+0xeab79c8 data 0xAB3CE38
+0xeab79cc data 0xAB3CE3C
+0xeab79e0 data 0xAB3CE58
+0xb4f6398 data 0x7C331D8 # population types by slot, 0x4E23950 and 0x4E23920
+0xdc27100 data 0xAB56668 # task pool DFFC5283 (stride 0xbe0), 0x61d96 reads only capacity & count

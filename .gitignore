@@ -1,0 +1,17 @@
+/build/
+/dist/
+/menu/
+/pc/pc.c
+/NOTES.md
+/tools/data/natives.tsv
+/tests/prepare-lab.sh
+*.bin
+*.so
+*.elf
+*.dll
+*.exe
+*.log
+*.zip
+*.pdb
+__pycache__/
+.env
