@@ -1,0 +1,477 @@
+# GTA VI 1.0.2.1: PS5 runtime address -> what the menu gets on PC. Checked by decompiling both builds.
+#
+#   fn       call the Xbox function at this RVA. Then its parameters: i integer or pointer, f float
+#   native   a native's handler, for the ones natives.tsv lacks or has wrong
+#   data     the Xbox data at this RVA
+#   adapter  a function of the port (src/runtime/adapters.rs) that converts the call
+#   pool     a view of an entity pool in the PS5 layout (src/runtime/views.rs)
+#   worlds   the views of the 32 per-world pools
+#   local    a variable of the port in the low block (src/addresses.rs)
+#   hook     the callback slot the PS5 loader would have hooked
+#   one      a byte that is always 1
+#   token    an address the menu only passes around, never reads
+0x2149810  fn       0x595C10           iiiiii  # UI GetMember (movie, object, name, value, 0, 0)
+0x214c170  fn       0xEA9050           iiiiii  # UI SetMember
+0x214f9b0  fn       0x14C4C60          iiiiii  # UI CreateObject (movie, out, class, args, count, 0)
+0x21516d0  fn       0xEAD860           iiiiii  # UI Invoke (movie, object, 0, method, args, count)
+0x91df110  fn       0x124A7B0          iiiiii  # UI FindObject (movie, out, name)
+0x5712040  fn       0x225CA60          ii      # help text (hud, text)
+0x5712b80  fn       0x5A79F60          ii      # ticker text (hud, text)
+0x2312970  fn       0x1D28D60          iiiiif  # play sound (manager, hash, bank, 0, 0, volume)
+0xd12ad40  data     0xAB43450                  # sound manager object
+0xb3b1b18  data     0x78AEF28                  # HUD object (notification queue)
+0xb3a9500  one      0x0                        # HUD ready: PS5 static-init guard byte, no Xbox equivalent
+0xa3ea780  hook     0x0                        # pad callback slot (game base is 0 on PC): holds the menu's pad hook
+0xa7df5a0  hook     0x8                        # image loader vtable slot (hook 2)
+0xa6caff0  hook     0x10                       # OnAcquire vtable slot (hook 3)
+0xe0dbcb0  data     0xAB56E38                  # local player info (fields +0x70/+0x9c match)
+0x6bc4550  native   0x3E85740                  # GET_FRAME_TIME (0xEB31C3C7A18DFDD6)
+0x6b08150  native   0x4C017A0                  # registration 0x0B1756C0, signature 0x31
+0x6b08330  native   0x4C01860                  # registration 0xB88C8B66, signature 0x31
+0x6b07eb0  native   0x4C016E0                  # registration 0x7F293527, signature 0x30
+
+# Script entity reference (two qwords) <-> object. See revenge vi_ecs.h and gta6_profile.cpp.
+0xaccc70   fn       0x4372D0           i
+0xc962f0   fn       0x2A6520           iii
+# Clock fields verified against the six GET_CLOCK_* handlers.
+0xe0ec6d4  data     0xAB5CDC4                  # day of month
+0xe0ec6d8  data     0xAB5CDC8                  # month
+0xe0ec6dc  data     0xAB5CDCC                  # year
+0xe0ec6e0  data     0xAB5CDD0                  # hour
+0xe0ec6e4  data     0xAB5CDD4                  # minute
+0xe0ec6e8  data     0xAB5CDD8                  # second
+0xeb99610  data     0xABBEF40                  # game timer (0x582C0998B0981713)
+0xeb9961c  data     0xABBEF4C                  # GET_FRAME_TIME
+0xeb99614  data     0xABBEF44                  # frame counter
+# TxdStore. B48EB checks these before any of the 74 GFx loaders may call load().
+0xeb923e8  data     0xAB42EC0                  # storage
+0xeb923f0  data     0xAB42EC8                  # stride
+0xeb923f4  data     0xAB42ECC                  # capacity
+0xeb92408  data     0xAB42EE8                  # occupancy bits
+0xeb92428  data     0xAB42F08                  # hash entries
+
+# Main-world component lookups (entity ID -> pointer, not HasComponent).
+# Each pair checks world 3, reads the same uint16 index and selects base + stride * index.
+0x985520   fn       0x50A16E0          i       # 7
+0x73a3c0   fn       0x4EDB7B0          i       # 15
+0x4226d0   fn       0x4E59150          i       # 18
+0xac5720   fn       0x4FDF400          i       # 26
+0x48db50   fn       0x4EDA820          i       # 32
+0x41f230   fn       0x4FA1860          i       # 37
+0x1edff60  fn       0x50AB0F0          i       # 38
+0x5421a0   fn       0x4EDA700          i       # 42
+0xac6080   fn       0x4F3AEF0          i       # 43
+0x411500   fn       0x4D9F7C0          i       # 44
+0x4113b0   fn       0x4E63D10          i       # 50
+0x478880   fn       0x4DA6540          i       # 51
+0x4788d0   fn       0x4EF6280          i       # 64
+0x9856f0   fn       0x504FD60          i       # 65
+0x411360   fn       0x4DA10F0          i       # 70
+0x411560   fn       0x4DD7540          i       # 71
+0x2b626b0  fn       0x4F68B80          i       # 74
+
+# Entity pools
+0xe0ece80  pool     0x0                        # peds
+0xdc27180  pool     0x1                        # vehicles
+
+# HUD blur. Special texture 0xDD31FA76, see pc_image and title 0x22B54C0/0x66B670.
+0xdafabb0  data     0x99FECF8                  # render width
+0xdafabb4  data     0x99FECFC                  # render height
+0xc30d454  data     0x76597D0                  # blur reference count, lock inc/dec
+
+# Calls whose arguments differ.
+0x71dd370  adapter  create_vehicle             # vehicle request, callback block, status
+
+# Per-world component lookups. The last column names the slot selector
+# offset in the 0x238-byte world record, not a hardcoded component slot.
+0x4029d0   fn       0x4EB3780          i       # 119
+0x82de50   fn       0x4FC04A0          i       # 109
+0x9f3320   fn       0x5049640          i       # 77
+0x6864e0   fn       0x5049640          i       # 77
+0x897140   fn       0x50BB780          i       # 102
+0x8493b0   fn       0x4ED8740          i       # 72
+0x417710   fn       0x4EFD450          i       # 57
+0x543510   fn       0x4EDA390          i       # 67
+0x14732b0  fn       0x51E6790          i       # 78
+
+# Vehicle-world components (world 2). The slot-48 query returns a bool.
+0xa9cb50   fn       0x4E68150          i       # 30
+0x574910   fn       0x4DB7A10          i       # 1
+0xa5a6c0   fn       0x4FE37F0          i       # 23
+0x68bdb0   fn       0x50572A0          i       # 18
+0x411310   fn       0x4F1BF10          i       # 15
+0x422430   fn       0x4DB6340          i       # 13
+0x11b9c30  fn       0x4EC8C40          i       # 22
+0x6865f0   fn       0x4EC2D10          i       # 12
+0xa5b8c0   fn       0x5056860          i       # 16
+0x574b40   fn       0x4EFCE30          i       # has 48
+0xe0dbc74  data     0xABBDFE4                  # slots per entity
+0xe0dbc80  data     0xABBDFF0                  # index table
+0xe0dbc90  data     0xABBE000                  # storage
+0x3d1dc90  adapter  label                      # UTF-8 localized label (context*, hash)
+0x2ccf2f0  fn       0x44F3010          i       # registry index from 64-bit key, -1 if absent
+0x2ec0430  adapter  model                      # model + variant -> 12-byte descriptor in RAX:EDX
+0x1d07e80  adapter  request_model              # request model with two empty callback descriptors
+
+# Model hash -> streaming index and loaded model store (Xbox lookup 0xBF810).
+0xe961804  data     0x76D5CD4
+0xe96180c  data     0x76D5CDC
+0xe961810  data     0x76D5CE0
+0xe961820  data     0x76D5CF0
+0xe96182c  data     0x76D5CFC
+0xe961830  data     0x76D5D00
+0xeb58058  data     0x76D5C98
+0xeb58060  data     0x76D5CA0
+0xeb58078  data     0x76D5CC0
+0x71712a0  fn       0x44F9770          i       # register model list (+8 count, +16 stride, +40 hashes)
+0x2eee7d0  fn       0xC3C670           i       # release model variant
+0x57a8970  fn       0x23639A0          i       # ped creation request (type 6)
+0x23cd9a0  fn       0x128AC60          iii     # initialize ped
+0x1c32910  fn       0x50CB0E0          ii      # release reference field
+
+# Object requests and per-world handles
+0x561a70   fn       0x4F61E80          i       # current script owner, writes a dword
+0xdb000c0  data     0xAAE3868                  # object queue
+0x1fd8210  adapter  submit_object              # submit with empty callbacks
+0xeb99500  worlds   0x0                        # 32 per-world pool views
+
+# Counterparts used by preview rotation, Spooner and menu buffers.
+0x4536b60  fn       0x44FA790          i       # release registered list by id
+0x20748c0  fn       0x1363E10          i       # retire entity by type
+0x9d0100   fn       0x4D9C160          ii      # game allocator, bytes then alignment
+
+# Animation dictionary aliases, hash chains and live entries. Xbox occupancy
+# bitset is at store +0x28 (see 0x321DA90), PS5 reads it at +0x20.
+0xea3df00  data     0x7BDF420
+0xea3df08  data     0x7BDF428
+0xeab7a00  data     0xAB3CE78
+0xeab7a10  data     0xAB3CE88
+0xeab7a18  data     0xAB3CE90
+0xeab79c0  data     0xAB3CE30
+0xeab79c8  data     0xAB3CE38
+0xeab79cc  data     0xAB3CE3C
+0xeab79e0  data     0xAB3CE58
+0xb4f6398  data     0x7C331D8                  # population types by slot, 0x4E23950 and 0x4E23920
+0xdc27100  data     0xAB56668                  # task pool DFFC5283 (stride 0xbe0), 0x61d96 reads only capacity & count
+
+# Inventory, currency and transactions (Xbox 1.0.2.1).
+0xe0edb10  data     0xABB75A0                  # registry, item rows +88, currency rows +176
+0xdb96260  data     0xAB3CD80                  # rejected transaction id
+0x834a90   adapter  item_count                 # count on inventory + 400, guard null inventory
+0x1eddb30  fn       0xB1EF00           iii
+0x3afc1e0  adapter  grant_item                 # item grant, flags by reference
+0x24d8e20  adapter  payment                    # payment, inventory first
+
+# Current script context. Xbox resolves the owner, then returns owner+888.
+0x2cd14d0  fn       0xA54D90
+
+# Timecycle hash table (+136/+144), and weather rows, stride 56.
+# Verified against 0x494D20 and 0x5EAB460, including the 14-entry modifier.
+0xdb97188  data     0xAB46948
+0xdb97190  data     0xAB46950
+0xdb96a38  data     0xAB45EB8
+0xdb96a00  data     0xAB45E80
+0xdb96a18  data     0xAB45E98                  # weather presets, 0x170 stride (0x236FEF0)
+
+# Three 48-byte tables. All menu callers pass an inline table address.
+# Keep the token and end comparison in the same address space.
+0xe95fb08  token    0x0
+0xe95fb98  token    0x0
+0x82deb0   adapter  lookup_table
+0x1a42400  fn       0x51CCAF0          i       # ped effect component, 368-byte entries
+
+# Xbox 1.0.2.1 internal calls. Signatures describe the menu side of the ABI.
+0xeab6f10  data     0xAAD44E0                  # script dispatch lock
+0x401050   adapter  enter
+0x401000   adapter  leave
+0x7a4ca0   adapter  release                    # release title heap allocation
+0x7dbe80   fn       0xADFB80           i       # world 4, component 11
+0x21af710  fn       0x643DB0           ii      # resolve audio source from Xbox context
+0x6c8510   fn       0x643E10           iii
+0x2cca6b0  fn       0x9EA7E0           i       # queue retirement once, component bit 0
+0x1ed7be0  fn       0x81790            i       # definition by hash
+0x1edcdb0  adapter  category                   # menu supplies the id directly
+0x1edc2b0  fn       0x4DD290           iiiiiiiii # result, entity, id, reason, flags, three empty callbacks
+0x3ad2390  fn       0x19D0A70          iii     # remove visibility entry by 64-bit key
+
+# Appearance slots are indexed by the low 16 bits, stride 128.
+0xb506570  data     0x78A34D8
+0xb5065bc  data     0x78A3524
+0xb5065c0  data     0x78A3528
+0x6048470  adapter  request_slot               # two 32-byte callbacks by value on PS5
+0x6034f60  fn       0x27753D0          iii     # slot array at +56, count +64
+0x6034dc0  fn       0x2775240          iii     # slot array at +32, count +40
+0x60383b0  fn       0x27743B0          i
+0x4210980  fn       0x5A7FA20          i       # current focus definition
+0x3d14bf0  adapter  inventory_request          # inventory precedes result on Xbox
+
+# HUD queue types 12, 4, 1, 3. Payload offsets differ on Xbox.
+0x5712bc0  adapter  ticker
+0x5712480  adapter  help
+0x5711c60  adapter  central
+0x5711eb0  adapter  banner
+
+# Transaction chain, including the two failure paths in 0x946a.
+0xa65d680  data     0x66E4B30                  # 56-byte debit request
+0x5ac4210  fn       0x2EC22C0          iiiiii
+0x24d84b0  adapter  transaction
+0x5ac4680  fn       0x1D82990          iii
+0x22c3c60  fn       0xDAAC10           ii
+0x3e19ea0  fn       0xBFDFC0           i       # transaction vtable +72
+0x24d4ff0  adapter  delete_transaction         # transaction vtable +24, release to pool
+0x619c9d0  adapter  use_action                 # Xbox writes use action id to an out parameter
+0x5adcdf0  fn       0x2EBD860          ii
+0x42b0080  fn       0x149E500          iii
+0xc71fce0  data     0x9E24DE8                  # objective text singleton
+0x367a5c0  fn       0x1504870          ii
+0x1b3a420  fn       0x14E4FC0          ii      # radio parameters
+0x8d3e50   adapter  first_component            # first component id at world+56
+
+# Focus meter. Xbox uses 68-byte entries, current index +68, values +56/+64.
+0x530c3b0  adapter  refresh_focus              # entity id, not a pointer
+0x23fae60  fn       0xD5DD60           i
+0x23fb080  fn       0x8DC4A0           iffi    # SysV rdi,xmm0,xmm1,rsi -> Win64 rcx,xmm1,xmm2,r9
+0x23fb760  fn       0xD5D9A0           ii
+0x42108f0  fn       0x5A7F950          i
+
+# Radio playback selection and source refresh.
+0x1f482b0  fn       0x5103030          i
+0x491b530  fn       0x2460C80          iii
+
+# Context resolution, wanted record and scenario state.
+0x23bd310  fn       0x686700           i
+0xab9290   fn       0x37D730           iii
+0x3766730  fn       0xDB01A0           iii
+0xc24f40   fn       0xA9AE40           iiii
+0xcd8e00   fn       0x4F66960          i
+
+# Audio and Scaleform.
+0xe1b0408  data     0x9E585C0
+0x8746b50  fn       0x25A18B0          ii
+0x331bb30  fn       0xF325D0           ii
+0x1fc71c0  fn       0xF7D260           iii
+0x90f0e10  adapter  build_image                # two packed float pairs in xmm0/xmm1
+
+# Lock and 32 entry pointer table used together by 0x2549790.
+0xdb44780  data     0x76454B8
+0xdb44800  data     0x7645500
+0x13e73a0  fn       0x347FD0           ii
+0x13e65a0  fn       0x2C59F0           i
+0xa48cd0   adapter  property                   # component property and packed value
+
+0x382e010  adapter  filter                     # two filter words passed by reference on Xbox
+0x2b2b600  adapter  set_state                  # lookup token 0x4DCE2F16 precedes the state pointer
+0x1087990  fn       0x4FB0380          i       # release counted reference at +70
+
+0x158c720  fn       0xD07D00           ii      # Scaleform display object visibility
+0x236b340  fn       0x37580D0          iiii    # package lookup by handle and name
+0xeb6b330  data     0xAB444B8                  # package lock
+
+# PS5 text entry. Local status and UTF-8 output occupy a reserved region
+# after the world views and before LOW_THUNKS.
+0x7355d20  adapter  text_entry
+0xc7757fc  local    0xB00
+0xc775810  local    0xB20
+
+# Drawing and raw Scaleform images.
+0xd82ae20  data     0x9162C20
+0x856d000  adapter  draw
+0x92e1900  fn       0x45594F0          iiiiii
+
+# Original audio render methods at Xbox tables 0x65F4E20 and 0x65F49E0.
+# These are direct calls only. Do not copy the PS5 callback tables into Xbox objects.
+0xa049f0   fn       0x34EB0            i
+0x3a67210  fn       0x54CEB60          i
+0xc71f340  data     0xA94B7A8                  # relationship object pointer (fields +0x188 cap, +0x18c low, +0x191 lock); vote 2/2, check rel set log
+# Matched by how the matched functions use them, not checked one by one.
+0xa647ff0  data     0x670ED20                  # auto: 5 shared funcs, usage 1.0, fields None
+0xaf21100  data     0x6E08B2C                  # auto: 4 shared funcs, usage 0.96, fields None
+0xc54ef60  data     0xA952378                  # auto: 2 shared funcs, usage 0.99, fields None
+0xc7c0290  data     0xA9ECAC8                  # auto: 3 shared funcs, usage 0.7, fields 0.94
+0xc986260  data     0xAB5D090                  # auto: 4 shared funcs, usage 0.9, fields 0.8
+0xd065208  data     0xA922F18                  # auto: 4 shared funcs, usage 0.98, fields 1.0
+0xd065210  data     0xA922F70                  # auto: 3 shared funcs, usage 0.92, fields 1.0
+0xd065280  data     0xAB83EB8                  # auto: 2 shared funcs, usage 0.96, fields 0.83
+0xdb96d10  data     0xAB46190                  # auto: 5 shared funcs, usage 0.96, fields None
+0xe0c8350  data     0xA94BBB0                  # auto: 16 shared funcs, usage 1.0, fields None
+0xe0ecd34  data     0xAAE383C                  # auto: 4 shared funcs, usage 1.0, fields None
+0xe0ecdd8  data     0xA922F20                  # auto: 7 shared funcs, usage 0.95, fields 1.0
+0xe0f0030  data     0xABB9AA8                  # auto: 3 shared funcs, usage 0.8, fields 0.86
+0xeab6fe8  data     0xA210D10                  # auto: 6 shared funcs, usage 0.95, fields None
+0xeb99608  data     0xABBEEF0                  # auto: 756 shared funcs, usage 0.97, fields 0.75
+# More pools.
+0xd174880  pool     0x7                        # law incidents (native -> 1397390 reads row +0x2c2c and +0x2b58)
+0xe0ebcb0  pool     0x2                        # title pool 0xABBE2E8 (79 matched functions)
+0xdc27178  pool     0x3                        # title pool 0x99AAF70 (5)
+0xeb69488  pool     0x4                        # marker rows +0x14A (44BC630 -> 5AAC6F0 -> 15446D0 -> C1A900), committed slots only
+0xeb58108  pool     0x6                        # 3C07810 -> 2985470 -> 2985480 -> 8BC570
+0xc754ba8  pool     0x5                        # title pool 0x9A631F0 (2)
+0xeb99520  local    0xA20                      # entry 4 of the per-world pool view table at 0xeb99500
+# Matched by call graph from natives, strings and hashes. Kept where two independent matches agree.
+0xaf87280  data     0x6C481C0                  # auto2: mp explosion state
+0xc71fcf8  data     0x9E24E00                  # auto2: wanted stars
+0xdb96d14  data     0xAB46194                  # auto2: mp weather / clock
+0xe090bf0  data     0xAB83D78                  # auto2: mp scenario diag
+0xe0ec6c0  data     0xAB5CDF8                  # auto2: varnish (vehicle paint)
+0xea3a6c0  data     0x8FE1088                  # auto2: hex digit table user
+0xea7dac0  data     0xAB83EC0                  # auto2: model streaming queue (5/6 earlier)
+0xebbb860  data     0xA924088                  # auto2: 2/2 earlier
+0xa7685f0  data     0x6396A20                  # inventory item handle vtable at item +72, ctor inline in 1ED7FC0 -> 8F9F10 (called from FD0E60)
+# native handlers: the PS5 handler's global and the one the Xbox handler (or its small callees) touches
+0xae90c90  data     0x6DD58A8                  # wanted: random cops (FDB2AC92EFD1974D)
+0xae90c92  data     0x6DD58AA                  # wanted: random cops, second byte
+0xdc3c728  data     0xA1E8940                  # wanted: dispatch flags (D41C3E867A5D4652, 17F3890A33BB0E1C)
+0xcf25de4  data     0xA0206CC                  # wanted: max stars (1D4867B52FB3052E)
+0xcf25de0  data     0xA0206C8                  # wanted: max stars, previous cap (EA51341D15921F32)
+0xad12c54  data     0x6B526EC                  # blackout (953D811632D7B1D0)
+0xb3b2690  data     0x7F028E4                  # clock rate (B7253097FB1124C7)
+0xb570508  data     0x92DAFF0                  # sorted model table (7D62226D37F58B53)
+0xb570510  data     0x92DAFF8                  # its count
+0xc742ee0  data     0x92C76F0                  # per-character records, 32008 bytes each (9F47B86CD5A28148)
+0xdb96d4c  data     0xAB461CC                  # weather state (CBD44B3A990614BB)
+0xdb96a54  data     0xAB45ED4                  # weather type table count
+0xdb96a58  data     0xAB45ED8                  # weather type table
+0xca836a5  data     0x8FEC900                  # random trains (inverted flag)
+0xdc3c898  data     0xAAD5ED8                  # array (2802AEBAB1981F49)
+0xdc3c8a0  data     0xAAD5EE0                  # its count
+0xdc27360  data     0xAB83CB8                  # hash map, 272-byte buckets: count
+0xdc27368  data     0xAB83CC0                  # its buckets
+0xc759118  data     0x9E25070                  # mission replay map, 3344-byte buckets: count (480014E54CD33903)
+0xc759120  data     0x9E25078                  # its buckets
+0xb1b8a30  data     0x99FECE8                  # camera director (FOV) (5F5B241015B3A0B5, 6F049A061F21BC2D)
+0xca87170  data     0x9E40A68                  # dispatch responses +360/+368, stride 136, key +56 (4E6568CC610F8304)
+0xe0ec718  data     0x98F7FB8                  # crime definitions +16/+24, stride 2856 (886720), value +166 (3020A00)
+0xb4f64a0  data     0x7C332A0                  # wanted history lock (0E31A388B1913533 -> 2DC4890)
+0xa4fb3d0  data     0x63A7C80                  # type 12 HUD message, primary vtable (21CC880 / 23C08E0)
+0xa4e36d0  data     0x61C9A18                  # secondary vtable at +16 (also 225CFC0)
+0xe08b864  data     0xA91D744                  # float written by 0E6AB09603F21411 -> 4AA1D90
+0xd17dc10  data     0xAAF41A0                  # hash chain buckets, node key +0, next +16 (4EF6EA0 via 1564C90 / 39E4350)
+0xd17dc18  data     0xAAF41A8                  # bucket count
+0xdc27428  data     0xAAE38B8                  # definition registry (5908565E92A7BEBF -> 4AA9B00 and 47CCB0)
+0xdb455f0  data     0x99AB9A0                  # explosion definitions, stride 192 (C65040)
+0xdb455f8  data     0x99AB9A8                  # uint16 count
+0xdb45650  data     0x99ABA00                  # fallback definition
+0xc71ee78  data     0xAA552A8                  # inventory action records, stride 24 (4DD4E0 -> 11CF810)
+0xc71ee80  data     0xAA552B0                  # uint16 count
+0xa72fa80  data     0x63951D0                  # action vtable (FD2CE0, 1011FB0, 1FE5780)
+# Replay condition lookups. PS5 and Xbox have 16 control bytes per group and 16 slots.
+0xc754770  data     0xA922C08                  # 16-byte entries, key +0, record +8 (0E0890576740DC77 -> 4AA5590, 4EF42D5028285F5F -> 213C9F0)
+0xc754778  data     0xA922C10                  # backing storage
+0xc754bb8  data     0xA922D08                  # 16-byte entries (14DE7FE35905C6C5 -> 5B49A80 -> 1D67780)
+0xc7401a8  data     0xA922EB8                  # uint64 keys (EEDDB7D504899937 -> 4AA0260, 2ACE8C0)
+0xb4254e0  data     0x7BD67D0                  # uint32 key, byte +4 (22975C2F98FC759A -> 4AA0250 -> 2B30300)
+0xb424d90  data     0x7BD6168                  # uint64 keys (4EF42D5028285F5F -> 213C9F0 -> 54BFC10)
+0xb5424a0  data     0x78B0DC0                  # uint32 key, pointer +8 (3329A2F9532FE6AC -> 4BECB50 -> 4FCD1C0)
+0xc754ba0  data     0x92E0031                  # clock sync flag (E140157F368C1995 -> 3CE13C0)
+# Type records matched by type ID at +16 and field offsets at +26.
+# Both the registration getter and the allocating constructor reference each vtable.
+0xa50dd80  data     0x6326F20                  # 287E7D43, getter 2ACC280, constructor 1517EC0 (array moves by 8)
+0xa50de20  data     0x6326FA0                  # D5347BCF, getter 2ACB8E0, constructor 153EDA0
+0xa50dec0  data     0x6327020                  # 9E68A6C0, getter 2ACB5D0, constructor 133E620
+0xa50f040  data     0x632EFA0                  # 4E2F4A04, getter 2ACB200, constructor 1FC21B0
+0xa50ecd0  data     0x632ECE0                  # 2EF4A7B5, getter 2ACD740, constructor 1FC2550
+0xa50ee10  data     0x632EDE0                  # 09C6852F, getter 2ACC1C0, constructor 1FC2490
+0xa514238  data     0x63E0F80                  # 84F5099B, getter 32E0B90, constructor 57E9310
+0xa5141b8  data     0x63E0F20                  # C328E66E, getter 32E0C40, constructor 57E9380
+0xa518270  data     0x63E5760                  # 07C93DF9, getter 32C3980, constructor 32C3930
+# Definition class ID -> slot 4 of the Xbox definition vtable -> object constructor.
+0xa5167a0  data     0x63E30F0                  # 78814510, 63E3020 -> 32D2A50 -> 2010480
+0xa516330  data     0x63E2CA0                  # 51019114, 63E2C50 -> 32D5BE0 -> 2010860
+0xa515b30  data     0x63E2310                  # 0CAEF606, 63E2240 -> A79280 -> 2010FB0
+0xa515be0  data     0x63E25D0                  # F1379639, 63E2580 -> 32DABC0 -> 1D8E0E0
+# ViceOnline weather. Both games use 56-byte preset rows, and 24/40-byte override tables.
+0xdb96d18  data     0xAB46198                  # blend float (CBD0EB0DF539864D -> 3EAF0F0)
+0xdb96d50  data     0xAB461D0                  # byte flag (247EEB5028B53208 -> 3E95250 -> 23721A0)
+0xdb970b8  data     0xAB46538                  # table pointer (A8DEA12430B4DBDA -> 3EAF140 -> 23708F0)
+0xdb970c0  data     0xAB46540                  # uint16 count (23707D0 and 2370890)
+0xdb970c8  data     0xAB46548                  # first index (23708F0)
+0xdb970cc  data     0xAB4654C                  # second index (3F3ACBCC0677FAF4 -> 3EAF160 -> 2370910)
+# Camera forward vector from native 7A22D9359FD97A42 -> 3CE1A50 -> 520BD90.
+# 3AA56C0 -> BE3870 -> 51FCCF0 normalizes the same vector on the XY plane.
+0xdc26980  data     0xA02CF50
+0xdc26984  data     0xA02CF54
+0xdc26988  data     0xA02CF58
+# Both view buffers have stride 0x730 (3566BE0); 844986 and 146DBF5 copy
+# the basis at +0xc0 and +0xe0. Translation is at +0xf0 in both builds.
+0xe0c8410  data     0xA94BC70
+0xe0c8430  data     0xA94BC90
+0xe0c8434  data     0xA94BC94
+0xe0c8438  data     0xA94BC98
+# Task bitsets indexed by type. 4F3EA60 reads the array, 540FE90 updates it.
+0xe94f310  data     0xA955010                  # two buffers, 128 bytes each
+0xe94f31e  data     0xA95501E                  # type 0x72, byte 14 bit 2 (1C917B0 and E029B0)
+0xe94f410  data     0x7C34258                  # active buffer index
+0xa7751d8  data     0x63FC300                  # task type 0x72 at +208 (1C917B0, slots 20/21/28/29/31/33)
+# Outfit kit metadata. F56CB563EE229030 -> 3E8BF10 -> 3EA04C0 -> 11D6060.
+0xe95fc38  data     0xAB567F8                  # 40-byte rows, hash at +0, category at +32
+0xe95fc40  data     0xAB56800                  # uint16 count
+# First lookup table is indirect on Xbox. See refresh_catalog in views.rs.
+0xe95fb18  local    0x1A0                      # rows, stride 88
+0xe95fb20  local    0x1A8                      # bucket count
+0xe95fb28  local    0x1B0                      # buckets, stride 208
+# EF42C48328864646 -> 44698F0 -> 243CB70 -> 23D7400. 16 keys per bucket.
+0xeb6abb8  data     0x9DF7928                  # bucket count
+0xeb6abc0  data     0x9DF7930                  # base, stride 528, key at +16 + 32*i
+# 92832914A11042B4 -> 44CCDD0 -> 5808EE0 -> 5808F10. See 44CE6F0 and 1541500.
+0xc71f988  data     0x9E24970                  # +4B8/+4C0 array of 16-byte entries, value at +8
+# Vtables from matched constructors (PS5 ctor -> Xbox ctor stores the address point).
+0xa3efea0  data     0x6215CB0                  # task type 125, ctor 2DCBB30 -> 1391AA0 (fields after +136 shift by 20 on Xbox)
+0xa5e4aa8  data     0x66CB1E0                  # ctor 36F91E0/6FCF710/6FE30E0 -> 56D4990/13F27E0/13F1180, paired with A5E4F00 -> 66CB600
+0xa7e5c50  data     0x658DA80                  # render node, ctor 2F37840 -> 1D4B050 -> 40371C0 (base A3E5D30 -> 6597B40)
+0xa7e1258  data     0x6637080                  # GFx sprite, ctor 1A4D5D0 -> D07EC0 (+272 movie def, +216/+224 children)
+0xa7e1ad8  data     0x663DA30                  # GFx root sprite, built in 2633AD0 -> ctor 1723DA0 (+288 = def + 72, +296)
+# v0.7. Field research and evidence by imintheclub (leonidaloader-vodka-port).
+0xa2f170   fn       0x4E371C0          i       # Ped bleedout component. 4bd7de0 > 4be1fe0, handle at +9c, float at +24. Also used by the callback table.
+0x972920   fn       0x507F720          ii      # Find area component row. World 3 slot 0x33. Returns AL and writes a DWORD index relative to pool 99aaff8. See 3cb9800 and 38a190.
+0x5f281e0  fn       0x3CBA3E0          i       # Area logo eligibility. 3cb9de9 and 3cba0ad pass the owning entity and test AL before the logo request.
+0x33a89c0  fn       0x22D3170          iiii    # Register HUD visibility request. 22591c9 > 4509f0 > 450a00 > 22d3170. Key 1e98871d, lock +40, list +30, count +2c.
+0x25ccc60  adapter  pair                       # Queue paired HUD notification: Xbox 59ABC00. 3cb9fdc matches both b603beda and b05f2be8c39b8368. Payload shifts by eight bytes.
+0x16c1650  fn       0x4DD3360          iii     # Audio record pair by packed index. def875 and 56ab970 take 51e3fc0 output. The hash-based 194450 is a different overload.
+0x16c1c70  fn       0x537A620          iii     # Resolve selected engine sound. Vehicle sound table 6629d10 slot +98. Used before 6c8b20 at 4533937. Inferred from the selected-model branch.
+0x16c1e60  fn       0x4DD33E0          iiii    # Audio record type check. 4c03f6c and 4531800. Checks registry +ac before dispatch.
+0x1532540  adapter  audio_reference            # Resolve packed audio reference: Xbox 4DD3330. 537979f and 6c8bb7 resolve record +8. def389 path resolves +c. Output DWORD via pointer.
+0xdf9a20   fn       0x4DD3550          iii     # Typed audio record lookup. 6f9348, cb217b and def770 use registry 0, type a8. Rejects reserved packed indices.
+0xdcdc90   fn       0x4F95310          iif     # Set float property. 1858f4d and 46325bc select +c0 then +10. XMM2 and type 2deefadd lead to the scalar store at f9e36.
+0xd0d030   fn       0x4DD9C90          ii      # Audio property entry. 1a2af6 reads entry +10. 5123ad7 uses object +1b0 and 1324c9da via 4dd9c70, which dereferences this entry.
+0x2b10440  fn       0x6C8B20           iiiii   # Update audio property. 56aba24 passes pair, zero, key, null. 6c8b56 calls slot +90, validates type -3 and looks up the current entry.
+0x4fce40   fn       0x4F9F790          i       # Vehicle attachment presence. 20836a2 tests AL immediately before the getter, selector 76.
+0x4012e0   fn       0x4DC3FE0          i       # Vehicle attachment component. 20836ad uses the same handle and selector as the presence check.
+0x5725e0   fn       0x4DD1230          i       # Ped water component. Four shared water and wetness commands, world selector 7b.
+0x1f5c5e0  adapter  apply_item                 # Apply inventory item: Xbox 19E4E60. 3eb9057 passes a 12-byte item by address and two empty 32-byte callbacks. Only mode 2 is used here.
+0xa9b3a0   fn       0x4E681D0          i       # Vehicle modification component. 4aa4ab0 and 4aaa4c0, selector 78, slots +304 and +308.
+0x810e920  fn       0x14F38F0          iii     # Pack plate glyphs. 14f38ba sends one 24-byte group with eight glyphs and outputs QWORD +a0 and DWORD +a8. See 35c43b0.
+0x7d79c0   fn       0x1B01D0           i       # Safe interaction component. 3724266 and 372536e. World 4 slot 0x11. Both read object +10 then use virtual method +248.
+0x41a5490  adapter  safe_group                 # Resolve safe group ID: Xbox 1D2A530. 2dddb62 and 2de8382 supply fields +c0 and +c4. Xbox reads its own group table and writes a DWORD.
+0x798130   fn       0x4F3A1D0          i       # Ped state component. World 3 slot 0x4b. Matching bit 5 at +1454 near d52505.
+0x20684d0  fn       0x4F3EA40          ii      # Find task by type. 4eb7510 dispatch, also 277664 and 330e35 use the task manager at +668.
+0x9875e0   fn       0x4F12500          i       # Ped component, slot 6. World 3, common to eight corresponding commands.
+0x9b45f0   fn       0x4F02DE0          i       # Ped group component. 4be7780 first lookup, world 3 slot 0x23.
+0x11a4eb0  fn       0x3DDB40           i       # Damage component. 157b6c0 reaches selector 4f. 3dd960 and 3dd990 update fields at +10 and +18.
+0xdd36a0   fn       0x4E7E0F0          iii     # Find vehicle audio model by hash. def51e and def539 request registry 0 class 9. def389 reads the model field +c.
+0x21513d0  fn       0xEAEC00           ii      # Release GFx managed value. 595e86 checks flag 40 at +18 and passes the pointer at +20.
+0x16c3220  fn       0x53799A0          iii     # Resolve original engine sound. Additional indirect branch at 2ce45. Slot +90 handles 1324c9da at 537a242 and can delegate to slot +98. Inferred.
+0xd036080  data     0xA02D008                  # HUD request manager
+0xc754858  data     0x99AAFF8                  # area component pool
+0xe0f41c0  data     0x764E3A0                  # audio registry table
+0xc96be08  data     0xAB76A78                  # safe group table, read by 1D40120
+0xc96be10  data     0xAB76A80                  # safe group table
+0xa4f5f68  data     0x637C050                  # safe group reader vtable
+0xa4f6eb8  data     0x637CEE0                  # safe group reader vtable
+0xa6df878  data     0x637DE80                  # safe group reader vtable
+0xea7dac8  data     0xA95DF30                  # read at 1858F1A
+# v0.7.1. Component getters use the same world slot and column on both builds (45 of 45 known pairs).
+0x33a0890  fn       0x194F690          ii
+0x2131be0  fn       0xB84D20           ii
+0xaa7940   fn       0x4E34680          i       # component slot 68
+0x4789c0   fn       0x4F03110          i       # world 3, column 24
+0x6bc4590  native   0x3E85810                  # GET_GAME_TIMER, constant 582C0998B0981713 in both handlers
+0xafab480  data     0x6DD88F0                  # seven time scales
+0xafab484  data     0x6DD88F4
+0xafab48c  data     0x6DD88FC
+0xafab498  data     0x6DD8908
+0xafab478  data     0x6DF5B80
+0xeb586b8  data     0xAB778B0
+0xeb586b1  data     0x98F8278
+0xd05cec0  data     0x9E40E38                  # six of six functions that use it agree
+0xe0c8440  data     0xA94BCA0                  # same block as E0C8410
+0xa7cc7e0  data     0x630F060                  # UI base vtable, ctor FDE930 writes 64 at +157 like the PS5 one

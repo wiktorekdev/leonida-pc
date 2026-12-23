@@ -1,22 +1,35 @@
 # Building
 
-Needs Zig, Python 3, uv and Go on x86-64 Linux, and your own `LeonidaLoader_v0.6.elf` (kept outside the repository).
+Needs Rust 1.88 or newer. On Windows:
 
 ```sh
-export LEONIDA_ELF=~/Downloads/LeonidaLoader_v0.6.elf
-./build.sh               # build/leonida-v06.dll and build/v06/ (patch and menu files)
-tests/check.sh           # unit tests and patch checks
-./release.sh v0.6.0-x    # dist/: the Windows and Linux installers
+cargo build --release        # target/release/leonida.dll
 ```
 
-Upload only the two installers. The menu files are never part of a release.
+On Linux, with [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild) and Zig:
 
-## Layout
+```sh
+rustup target add x86_64-pc-windows-gnu
+cargo zigbuild --release --target x86_64-pc-windows-gnu
+```
 
-- `src/` the DLL that loads the PS5 menu into LarpCity
-- `tools/gen_v06.py` turns the PS5 menu into `patch.bin`; `tools/data/` holds the PS5 to Xbox address map
-- `tests/` unit tests, `tests/install.sh` tests the installer
+A release is only the DLL. The menu's file belongs to AlexZero and is never part of it. Set `RUSTFLAGS="--remap-path-prefix=$HOME=~"` for it, or the DLL names your home folder.
 
-## Credits
+## Tests
 
-Leonida Menu by AlexZero. The port draws on Kyty's menu loader, the GTAVI native database and Revenge's build-specific native metadata.
+```sh
+cargo test
+LEONIDA_ELF=~/Downloads/LeonidaLoader_v0.7.1.elf cargo test -- --include-ignored
+```
+
+The second line also translates the real menu. On Windows or Wine it runs the menu against an empty game and opens every page.
+
+## How it works
+
+The DLL finds the game in the emulator's memory, takes the menu out of the original file, and rewrites its machine code for the Xbox build before it starts it. Nothing is prepared ahead of time, and no file of the game or the emulator is changed.
+
+- `src/menu/` rewrites the menu, `data/` maps PS5 addresses to Xbox ones
+- `src/runtime/` runs it inside the game: hooks, input, drawing, crash log
+- `src/saves/` reads and writes the menu's files
+- `src/input/`, `src/entry.rs` pads, keyboard and the text entry page
+- `src/addresses.rs` every other fixed address
